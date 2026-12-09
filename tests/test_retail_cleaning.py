@@ -66,6 +66,41 @@ class RetailCleaningTest(unittest.TestCase):
             self.assertEqual(csv["Invoice"].tolist(), [123, 130])
             self.assertEqual(csv["Revenue"].tolist(), [7.5, 0.5])
 
+    def test_missing_quantity_or_price_is_still_filtered(self):
+        raw = lines().iloc[[0, 7]].copy()
+        for column in ("Quantity", "Price"):
+            with self.subTest(column=column):
+                incomplete = raw.copy()
+                incomplete.loc[7, column] = None
+                self.assertEqual(clean_sales(incomplete)["Invoice"].tolist(), [123])
+
+    def test_invalid_amount_in_workbook_preserves_existing_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            workbook, output = path / "input.xlsx", path / "output.csv"
+            for column, value, error in (
+                ("Price", "inf", "Price contains an infinite value"),
+                ("Quantity", "-inf", "Quantity contains an infinite value"),
+                ("Price", "wrong", "Price contains a nonnumeric value"),
+            ):
+                with self.subTest(column=column, value=value):
+                    raw = lines().iloc[:1].copy()
+                    raw[column] = value
+                    raw.to_excel(workbook, index=False, sheet_name=SOURCE_SHEET)
+                    output.write_text("previous contents\n")
+                    result = self.run_cli(workbook, output)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(error, result.stderr)
+                    self.assertEqual(output.read_text(), "previous contents\n")
+                    self.assertCountEqual(path.iterdir(), [workbook, output])
+
+    def test_floating_point_revenue_overflow_is_rejected(self):
+        raw = lines().iloc[:1].copy()
+        raw["Quantity"] = 10
+        raw["Price"] = 1e308
+        with self.assertRaisesRegex(ValueError, "Revenue overflow"):
+            clean_sales(raw)
+
     def test_wrong_sheet_leaves_existing_csv_intact(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
