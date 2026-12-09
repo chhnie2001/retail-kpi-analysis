@@ -9,3 +9,6 @@ data/*.csv
 
 # jupyter
 .ipynb_checkpoints/
+
+# Python bytecode
+__pycache__/
