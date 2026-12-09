@@ -27,15 +27,32 @@ def clean_sales(raw):
     if missing:
         raise ValueError("Missing required columns: " + ", ".join(missing))
 
+    quantity = validated_amount(raw["Quantity"])
+    price = validated_amount(raw["Price"])
     keep = (
         ~raw["Invoice"].astype(str).str.startswith("C")
         & raw["Customer ID"].notna()
-        & raw["Quantity"].gt(0)
-        & raw["Price"].gt(0)
+        & quantity.gt(0)
+        & price.gt(0)
     )
     sales = raw.loc[keep, list(SOURCE_COLUMNS)].copy()
+    sales["Quantity"] = quantity.loc[keep]
+    sales["Price"] = price.loc[keep]
     sales["Revenue"] = sales["Quantity"] * sales["Price"]
+    if sales["Revenue"].isin([float("inf"), float("-inf")]).any():
+        raise ValueError("Revenue overflow: Quantity × Price must be finite")
     return sales
+
+
+def validated_amount(column):
+    """Keep missing values for the existing filter; reject corrupt amounts."""
+    try:
+        numeric = pd.to_numeric(column, errors="raise")
+    except (ValueError, TypeError) as exc:
+        raise ValueError(f"{column.name} contains a nonnumeric value: {exc}") from exc
+    if numeric.isin([float("inf"), float("-inf")]).any():
+        raise ValueError(f"{column.name} contains an infinite value")
+    return numeric
 
 
 def write_sales(sales, output):

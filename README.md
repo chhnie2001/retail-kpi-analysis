@@ -29,7 +29,7 @@ The full workbook covers two years of transactions from a UK-based online retail
    python notebooks/retail_cleaning.py
    ```
 
-   The command reads the `Year 2009-2010` worksheet by name, checks the source columns, and prints the input and retained row counts. It replaces `data/clean_retail.csv` only after writing a complete CSV. To compare without replacing the snapshot, pass `--output /tmp/clean_retail.csv`; use `--input PATH` to point to the downloaded workbook in another location.
+   The command reads the `Year 2009-2010` worksheet by name, checks the source columns, and prints the input and retained row counts. Nonnumeric or infinite quantities and prices, or a floating-point revenue overflow, stop the build without replacing the existing CSV. Missing quantities or prices remain excluded by the positive-sales filter. It replaces `data/clean_retail.csv` only after writing a complete CSV. To compare without replacing the snapshot, pass `--output /tmp/clean_retail.csv`; use `--input PATH` to point to the downloaded workbook in another location.
 4. To explore the included snapshot or run the notebooks, launch Jupyter from the notebooks directory:
 
    ```bash
