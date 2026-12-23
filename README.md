@@ -39,7 +39,7 @@ The full workbook covers two years of transactions from a UK-based online retail
 
    `data_cleaning.ipynb` uses the same cleaner and can regenerate the file instead of the command. Each analysis notebook reads the cleaned CSV independently. Regenerating the data is a local step; you do not need to commit the CSV to review or reproduce the notebook results.
 
-Run the cleaning regression tests from the repository root with `python -m unittest discover -s tests -v`. The tests use small generated workbooks and do not require the UCI download.
+Run the cleaning and revenue concentration regression tests from the repository root with `python -m unittest discover -s tests -v`. The tests use small generated workbooks, synthetic thresholds, and the included cleaned snapshot; they do not require the UCI download.
 
 ## Project structure
 
@@ -50,6 +50,7 @@ data/
 notebooks/
   data_cleaning.ipynb
   retail_cleaning.py
+  revenue_concentration.py
   eda_overview.ipynb
   kpi_analysis.ipynb
   cohort_analysis.ipynb
@@ -57,6 +58,7 @@ notebooks/
   rfm_segmentation.ipynb
 tests/
   test_retail_cleaning.py
+  test_revenue_concentration.py
 README.md
 requirements.txt
 ```
@@ -138,6 +140,7 @@ Revenue is grouped by product description, not by stock code, to measure concent
 Findings:
 
 The top **993 of 4,444 product descriptions** (about 22%) account for at least 80% of retained revenue.
+The notebook includes the first product whose cumulative revenue share reaches or exceeds 80%, rather than stopping just below the threshold.
 
 This suggests that focusing on top-performing products can significantly impact revenue performance.
 
