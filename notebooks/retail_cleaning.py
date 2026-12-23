@@ -38,9 +38,16 @@ def clean_sales(raw):
     sales = raw.loc[keep, list(SOURCE_COLUMNS)].copy()
     sales["Quantity"] = quantity.loc[keep]
     sales["Price"] = price.loc[keep]
-    sales["Revenue"] = sales["Quantity"] * sales["Price"]
-    if sales["Revenue"].isin([float("inf"), float("-inf")]).any():
+    revenue = sales["Quantity"] * sales["Price"]
+    if pd.api.types.is_integer_dtype(revenue):
+        # Integer multiplication can wrap to a finite (even positive) number.
+        # Compare exact Python-integer products only for integer-valued inputs.
+        exact = sales["Quantity"].astype(object) * sales["Price"].astype(object)
+        if revenue.astype(object).ne(exact).any():
+            raise ValueError("Revenue overflow: Quantity × Price exceeds integer range")
+    if revenue.isin([float("inf"), float("-inf")]).any():
         raise ValueError("Revenue overflow: Quantity × Price must be finite")
+    sales["Revenue"] = revenue
     return sales
 
 

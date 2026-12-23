@@ -101,6 +101,36 @@ class RetailCleaningTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Revenue overflow"):
             clean_sales(raw)
 
+    def test_integer_revenue_overflow_preserves_existing_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            workbook, output = path / "input.xlsx", path / "output.csv"
+            # These representable input integers wrap to a negative or a positive
+            # int64 product; neither may overwrite the previous report.
+            for quantity, price in ((4_000_000_000, 3_000_000_000),
+                                    (4_000_000_000, 5_000_000_000)):
+                with self.subTest(quantity=quantity, price=price):
+                    raw = lines().iloc[:1].copy()
+                    raw["Quantity"], raw["Price"] = quantity, price
+                    raw.to_excel(workbook, index=False, sheet_name=SOURCE_SHEET)
+                    output.write_text("previous contents\n")
+                    result = self.run_cli(workbook, output)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("Revenue overflow", result.stderr)
+                    self.assertEqual(output.read_text(), "previous contents\n")
+                    self.assertCountEqual(path.iterdir(), [workbook, output])
+
+    def test_large_valid_integer_revenue_remains_exact(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            workbook, output = path / "input.xlsx", path / "output.csv"
+            raw = lines().iloc[:1].copy()
+            raw["Quantity"], raw["Price"] = 3_000_000_000, 3_000_000_000
+            raw.to_excel(workbook, index=False, sheet_name=SOURCE_SHEET)
+            result = self.run_cli(workbook, output)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(pd.read_csv(output)["Revenue"].tolist(), [9_000_000_000_000_000_000])
+
     def test_wrong_sheet_leaves_existing_csv_intact(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
