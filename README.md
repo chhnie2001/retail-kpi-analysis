@@ -39,7 +39,7 @@ The full workbook covers two years of transactions from a UK-based online retail
 
    `data_cleaning.ipynb` uses the same cleaner and can regenerate the file instead of the command. Each analysis notebook reads the cleaned CSV independently. Regenerating the data is a local step; you do not need to commit the CSV to review or reproduce the notebook results.
 
-Run the cleaning and revenue concentration regression tests from the repository root with `python -m unittest discover -s tests -v`. The tests use small generated workbooks, synthetic thresholds, and the included cleaned snapshot; they do not require the UCI download.
+Run the cleaning, revenue concentration, and cohort retention regression tests from the repository root with `python -m unittest discover -s tests -v`. The tests use small generated workbooks, synthetic thresholds, and the included cleaned snapshot; they do not require the UCI download.
 
 ## Project structure
 
@@ -54,11 +54,13 @@ notebooks/
   eda_overview.ipynb
   kpi_analysis.ipynb
   cohort_analysis.ipynb
+  cohort_retention.py
   clv_analysis.ipynb
   rfm_segmentation.ipynb
 tests/
   test_retail_cleaning.py
   test_revenue_concentration.py
+  test_cohort_retention.py
 README.md
 requirements.txt
 ```
@@ -150,15 +152,15 @@ This suggests that focusing on top-performing products can significantly impact 
 
 Customer retention was analyzed using cohort analysis.
 
-Customers were grouped by their **first purchase month** and tracked across future months.
+Customers were grouped by their **first observed purchase month** and tracked across subsequent months in the continuous observation window. The denominator is each cohort's unique first-month customers. Within that window, no retained purchases are shown as 0%; months beyond the last observed month remain blank. This interpretation assumes the input is complete over the observed interval (missing source data cannot establish zero purchases). The snapshot ends on December 9, 2010, so December 2010 is partial and its rates cannot be compared directly with full-month retention.
 
 Findings:
 
 - Retention drops sharply after the first purchase
-- Repeat purchase rates stabilize around **30–40%**
+- For cohorts with a full second observation month, repeat purchase rates vary from about **16–35%**; retention differs by cohort and month
 - Seasonal activity increases during holiday periods
 
-This indicates that most customers are one-time buyers while a smaller segment forms a stable repeat customer base.
+This indicates that many customers do not return in a given month, while others purchase again. Monthly retention is not evidence that a customer never returns.
 
 ---
 
@@ -222,7 +224,7 @@ Major findings from the analysis include:
 - Product revenue follows a Pareto distribution
 - Most customers purchase only once
 - A small group of high-value customers generates the majority of revenue
-- Customer retention stabilizes after initial churn
+- Monthly repeat purchase rates vary by cohort after the first month
 
 These insights highlight the importance of **customer retention strategies and high-value customer targeting**.
 
